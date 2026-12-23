@@ -36,12 +36,12 @@
   // Default settings (fractions are 0-1; see model.js for what each one does)
   // ---------------------------------------------------------------------------
   const DEFAULTS = {
-    goal: 17500, current: 1370, readingDate: "2026-12-23", endDate: "2027-01-06",
+    goal: 17500, current: 1846, readingDate: "2026-12-23", endDate: "2027-01-06",
     avgPlayers: 245, drevaShare: 0.6, participation: 0.1, hoursPerPlayer: 3,
     // Linked values are stored as a fraction of participants, so they scale with them:
     // 1.5 farmers out of 14.7 online, and 1.5% of all players out of the 6% taking part.
     farmersLinked: true, farmerFraction: 1.5 / (245 * 0.6 * 0.1), farmersFixed: 1.5,
-    seedRate: 0.3, farmSpots: 12, seedStock: 0,
+    seedRate: 0.2, farmSpots: 5, seedStock: 0,
     gardenersLinked: true, gardenerFraction: 0.015 / (0.6 * 0.1), gardenerShareFixed: 0.015,
     gardenerOverride: null, gardenHours: 1, potionShare: 1, gapSeconds: 45, plots: 3,
     displayChance: 0.25, musicians: 1.5, musicStrength: 1, stacking: "add",
