@@ -49,19 +49,28 @@
     turnoutSigma: 0.4, dailySigma: 0.15,
   };
   const STORE = "sunflower-dashboard-v1";
+  // Identifies the count published in DEFAULTS. It is saved with a visitor's settings, so
+  // load() can tell when a newer count has been published since their last visit.
+  const PUBLISHED_COUNT = `${DEFAULTS.current} on ${DEFAULTS.readingDate}`;
 
   let settings = load();
   let result = M.run(settings);
 
   function load() {
     try {
-      return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORE) || "{}") };
+      const { publishedCount, ...saved } = JSON.parse(localStorage.getItem(STORE) || "{}");
+      // New count published: use it and its date, and keep the visitor's other settings.
+      if (publishedCount !== PUBLISHED_COUNT) {
+        delete saved.current;
+        delete saved.readingDate;
+      }
+      return { ...DEFAULTS, ...saved };
     } catch {
       return { ...DEFAULTS };
     }
   }
   function save() {
-    try { localStorage.setItem(STORE, JSON.stringify(settings)); } catch { /* private window: settings just won't persist */ }
+    try { localStorage.setItem(STORE, JSON.stringify({ ...settings, publishedCount: PUBLISHED_COUNT })); } catch { /* private window: settings just won't persist */ }
   }
 
   // ---------------------------------------------------------------------------
