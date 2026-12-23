@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dreva sunflower projection</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f3f5f2;
+    --panel: #ffffff;
+    --ink: #1a201b;
+    --muted: #586159;
+    --line: #dde2dc;
+    --track: #cfd6ce;
+    --accent: #2c6a3d;
+    --accent-ink: #ffffff;
+    --series: #b87100;
+    --warn: #9a3412;
+    --radius: 8px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #131714;
+      --panel: #1c211d;
+      --ink: #e8ede9;
+      --muted: #a0aaa2;
+      --line: #313832;
+      --track: #434c45;
+      --accent: #7cc490;
+      --accent-ink: #10150f;
+      --series: #d28e05;
+      --warn: #f4a37a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 15px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: 21px; line-height: 1.2; letter-spacing: -0.01em; }
+  h2 { font-size: 15px; }
+
+  header {
+    display: flex; flex-wrap: wrap; gap: 12px 24px;
+    align-items: center; justify-content: space-between;
+    padding: 16px 24px;
+  }
+  header p { color: var(--muted); }
+  .actions { display: flex; gap: 8px; }
+  button {
+    font: inherit; color: var(--ink); background: var(--panel);
+    border: 1px solid var(--track); border-radius: 6px;
+    padding: 6px 14px; cursor: pointer; white-space: nowrap;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 16px;
+    padding: 0 24px 32px;
+    align-items: start;
+  }
+  .results { position: sticky; top: 16px; display: grid; gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 20px; }
+
+  /* Headline figures */
+  .stats { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: 8px 28px; align-items: end; margin-bottom: 12px; }
+  .stat .label { color: var(--muted); font-size: 13px; }
+  .stat .value { font-size: 22px; font-weight: 600; line-height: 1.2; }
+  .stat .note { color: var(--muted); font-size: 13px; }
+  .stat.chance .value { font-size: 52px; line-height: 1; letter-spacing: -0.02em; }
+
+  .chart { position: relative; overflow: hidden; height: min(44vh, 420px); min-height: 240px; }
+  .chart canvas { display: block; width: 100%; height: 100%; }
+  .tip {
+    position: absolute; top: 0; left: 0; pointer-events: none; visibility: hidden;
+    background: var(--panel); border: 1px solid var(--track); border-radius: 6px;
+    padding: 6px 10px; font-size: 13px; white-space: nowrap;
+  }
+  .tip strong { display: block; }
+
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 5px 0 5px 16px; border-top: 1px solid var(--line); font-weight: 400; }
+  thead th { border-top: 0; color: var(--muted); font-size: 13px; }
+  th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  .verdict { margin-bottom: 10px; }
+  summary { cursor: pointer; }
+  .daily { max-height: 260px; overflow: auto; margin-top: 8px; }
+
+  /* Controls */
+  .controls { display: grid; gap: 12px; }
+  .controls details { padding: 0; }
+  .controls summary { padding: 12px 20px; font-weight: 600; }
+  .group { padding: 0 20px 18px; display: grid; gap: 18px; }
+  .control { display: grid; gap: 4px; }
+  .row { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+  .row label { min-width: 0; }
+  .field { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 13px; flex: none; }
+  input, select {
+    font: inherit; font-size: 14px; color: var(--ink); background: var(--page);
+    border: 1px solid var(--track); border-radius: 5px; padding: 3px 6px;
+  }
+  input[type=number] { width: 78px; text-align: right; font-variant-numeric: tabular-nums; }
+  input[type=checkbox] { accent-color: var(--accent); margin: 0; width: 15px; height: 15px; }
+  .hint { color: var(--muted); font-size: 13px; }
+  .hint.warn { color: var(--warn); font-weight: 600; }
+  .check { display: flex; align-items: center; gap: 7px; font-size: 13px; }
+  .total { border-left: 3px solid var(--series); padding: 2px 0 2px 12px; }
+  .total strong { display: block; font-size: 17px; }
+  .inactive input[type=range] { opacity: 0.4; }
+
+  /* Range input: a 16px thumb, which the tick positions below rely on. */
+  input[type=range] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 20px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 4px; border-radius: 2px;
+    background: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--track) var(--fill, 0%));
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px;
+    border-radius: 50%; background: var(--accent); border: 2px solid var(--panel);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--track); }
+  input[type=range]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+  input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--panel); }
+
+  /* Marks above a slider, lined up with the centre of the thumb. */
+  .ticks { position: relative; height: 26px; margin: 2px 0 -2px; }
+  .ticks button {
+    position: absolute; bottom: 0; left: calc(8px + (100% - 16px) * var(--at));
+    transform: translateX(-50%);
+    border: 0; background: none; padding: 0 2px 6px; font-size: 12px; line-height: 18px; color: var(--muted);
+  }
+  .ticks button::after {
+    content: ""; position: absolute; left: 50%; bottom: 0; width: 1px; height: 6px; background: var(--muted);
+  }
+  .ticks button:hover { color: var(--ink); text-decoration: underline; }
+  .ends { display: flex; justify-content: space-between; font-size: 13px; }
+
+  @media (max-width: 1240px) {
+    main { grid-template-columns: minmax(0, 1fr) 350px; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 10px 28px; }
+    .stat.chance .value { font-size: 40px; }
+  }
+  @media (max-width: 960px) {
+    header { padding: 12px 16px; }
+    main { grid-template-columns: minmax(0, 1fr); padding: 0 12px 24px; gap: 12px; }
+    /* Let the chart stay on screen while the controls scroll underneath it. */
+    .results { display: contents; }
+    .live { position: sticky; top: 0; z-index: 2; padding: 10px 14px; }
+    .stats { grid-template-columns: auto repeat(2, minmax(0, 1fr)); gap: 4px 18px; margin-bottom: 6px; }
+    .stat.chance .value { font-size: 34px; }
+    .stat .value { font-size: 17px; }
+    .stat.finish { display: none; }
+    .chart { height: 26vh; min-height: 170px; }
+  }
+  @media (max-width: 480px) {
+    header p, .stat .note { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Sunflower event projection</h1>
+    <p>Dreva server, Project: Gorgon</p>
+  </div>
+  <div class="actions">
+    <button type="button" id="reset">Reset to defaults</button>
+    <button type="button" id="export" class="primary">Export PNG</button>
+  </div>
+</header>
+
+<main>
+  <div class="results">
+    <section class="panel live" aria-label="Projection">
+      <div class="stats" id="stats"></div>
+      <div class="chart" id="chart">
+        <canvas id="canvas" role="img" aria-label="Projected sunflower total by day. The same figures are in the daily table."></canvas>
+        <div class="tip" id="tip"></div>
+      </div>
+    </section>
+    <section class="panel" aria-label="What it takes">
+      <p class="verdict" id="verdict"></p>
+      <table>
+        <thead><tr><th>To reach the goal</th><th>As set</th><th>Needed</th></tr></thead>
+        <tbody id="needs"></tbody>
+      </table>
+    </section>
+    <details class="panel">
+      <summary>Daily table</summary>
+      <div class="daily">
+        <table>
+          <thead><tr><th>End of</th><th>Typical total</th><th>Low (10%)</th><th>High (90%)</th><th>On-pace total</th></tr></thead>
+          <tbody id="daily"></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  <form class="controls" id="controls" autocomplete="off"></form>
+</main>
+
+<script src="model.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
