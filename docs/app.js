@@ -36,7 +36,7 @@
   // Default settings (fractions are 0-1; see model.js for what each one does)
   // ---------------------------------------------------------------------------
   const DEFAULTS = {
-    goal: 17500, current: 2816, readingDate: "2026-12-28", endDate: "2027-01-06",
+    goal: 17500, current: 3081, readingDate: "2026-12-31", endDate: "2027-01-06",
     avgPlayers: 245, drevaShare: 0.6, participation: 0.1, hoursPerPlayer: 3,
     // Linked values are stored as a fraction of participants, so they scale with them:
     // 1.5 farmers out of 14.7 online, and 1.5% of all players out of the 6% taking part.
